@@ -120,6 +120,16 @@ write(
 );
 
 write(
+  "pnpm-legacy-yaml-unindented/pnpm-workspace.yaml",
+  "onlyBuiltDependencies:\n- esbuild\n- sharp\n",
+);
+
+write(
+  "pnpm-allow-quoted-colon/pnpm-workspace.yaml",
+  'allowBuilds:\n  "@scope/package:variant": true\n',
+);
+
+write(
   "pnpm-legacy-package/package.json",
   JSON.stringify({
     name: "pnpm-legacy-package",
@@ -606,6 +616,7 @@ const pnpmJson = run(path.join(tmp, "pnpm-hook"), ["--json"]);
 const pnpmFindings = JSON.parse(pnpmJson.stdout);
 check("--json pnpm hook exits 1", pnpmJson.status === 1);
 check("--json includes pnpm hook finding", pnpmFindings.length === 1 && pnpmFindings[0].file === ".pnpmfile.cjs" && /pnpm hook file/.test(pnpmFindings[0].rule));
+check("--json does not execute the pnpm hook file", !fs.existsSync(pnpmMarker));
 
 const pnpmDangerous = run(path.join(tmp, "pnpm-dangerous"));
 check(
@@ -633,6 +644,28 @@ check(
   pnpmLegacyYaml.status === 1 &&
     /onlyBuiltDependencies uses the legacy pnpm build-script approval setting/.test(
       pnpmLegacyYaml.stdout,
+    ),
+);
+
+const pnpmLegacyYamlUnindented = run(
+  path.join(tmp, "pnpm-legacy-yaml-unindented"),
+);
+check(
+  "flags unindented legacy onlyBuiltDependencies YAML sequence",
+  pnpmLegacyYamlUnindented.status === 1 &&
+    /onlyBuiltDependencies uses the legacy pnpm build-script approval setting/.test(
+      pnpmLegacyYamlUnindented.stdout,
+    ),
+);
+
+const pnpmAllowQuotedColon = run(
+  path.join(tmp, "pnpm-allow-quoted-colon"),
+);
+check(
+  "parses quoted allowBuilds package keys containing colons",
+  pnpmAllowQuotedColon.status === 1 &&
+    /allowBuilds approves dependency build scripts for @scope\/package:variant/.test(
+      pnpmAllowQuotedColon.stdout,
     ),
 );
 

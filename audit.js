@@ -471,7 +471,10 @@ function checkPnpmWorkspace(file) {
 
     if (indent === 0) {
       inAllowBuilds = false;
+
+    if (!(inLegacyList && /^-\s*\S/.test(trimmed))) {
       inLegacyList = false;
+    }
 
       if (/^dangerouslyAllowAllBuilds:\s*true\s*$/.test(trimmed)) {
         flag(file, "dangerouslyAllowAllBuilds=true approves all dependency build scripts");
@@ -501,13 +504,21 @@ function checkPnpmWorkspace(file) {
     }
 
     if (inAllowBuilds && indent > allowBuildsIndent) {
-      const entry = trimmed.match(/^(['"]?)([^:'"]+)\1\s*:\s*true\s*$/);
+      const entry = trimmed.match(
+        /^(?:(["'])(.*?)\1|([^:'"]+))\s*:\s*true\s*$/
+      );
+
       if (entry) {
-        flag(file, "allowBuilds approves dependency build scripts for " + entry[2].trim());
+        const packageName = (entry[2] ?? entry[3]).trim();
+        flag(file, "allowBuilds approves dependency build scripts for " + packageName);
       }
     }
 
-    if (inLegacyList && indent > legacyIndent && !legacyFlagged) {
+    if (
+      inLegacyList &&
+      (indent > legacyIndent || (indent === 0 && legacyIndent === 0)) &&
+      !legacyFlagged
+    ) {
       if (/^-\s*\S/.test(trimmed)) {
         flag(file, "onlyBuiltDependencies uses the legacy pnpm build-script approval setting");
         legacyFlagged = true;
