@@ -510,7 +510,8 @@ function checkPnpmWorkspace(file) {
 
       if (entry) {
         const packageName = (entry[2] ?? entry[3]).trim();
-        flag(file, "allowBuilds approves dependency build scripts for " + packageName);
+        // A key can be a git URL with credentials; never print them.
+        flag(file, "allowBuilds approves dependency build scripts for " + packageName.replace(/\/\/[^/@]+@/, "//***@"));
       }
     }
 
