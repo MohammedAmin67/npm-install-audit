@@ -129,6 +129,12 @@ write(
   'allowBuilds:\n  "@scope/package:variant": true\n',
 );
 
+// A git URL key with a token must never be printed.
+write(
+  "pnpm-allow-token/pnpm-workspace.yaml",
+  "allowBuilds:\n  'foo@git+https://user:SECRETTOKEN123@github.com/org/foo.git': true\n",
+);
+
 write(
   "pnpm-legacy-package/package.json",
   JSON.stringify({
@@ -667,6 +673,16 @@ check(
     /allowBuilds approves dependency build scripts for @scope\/package:variant/.test(
       pnpmAllowQuotedColon.stdout,
     ),
+);
+
+const pnpmAllowToken = run(path.join(tmp, "pnpm-allow-token"));
+check(
+  "masks credentials in allowBuilds keys",
+  pnpmAllowToken.status === 1 &&
+    /allowBuilds approves dependency build scripts for foo@git\+https:\/\/\*\*\*@github\.com/.test(
+      pnpmAllowToken.stdout,
+    ) &&
+    !/SECRETTOKEN123/.test(String(pnpmAllowToken.stdout) + String(pnpmAllowToken.stderr)),
 );
 
 const pnpmLegacyPackage = run(path.join(tmp, "pnpm-legacy-package"));
